@@ -1,23 +1,21 @@
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
+from config.config import settings
 
-SQLALCHEMY_DATABASE_URL = (
-    "sqlite+aiosqlite:///todos.db"
+engine = create_engine(
+    settings.DATABASE_URL,
+    connect_args={"check_same_thread": False}
 )
 
-def get_engine():
-    return create_async_engine(
-        SQLALCHEMY_DATABASE_URL, echo=True
-    )
-
-AsyncSessionLocal = sessionmaker(
-    autocommit=False,
-    # autoflash=True,
-    bind=get_engine(),
-    class_=AsyncSession
+SessionLocal = sessionmaker(
+    autocommit=False, autoflush=False, bind=engine
 )
 
-async def get_db_session():
-    async with AsyncSessionLocal as session:
-        yield session
+Base = declarative_base()
 
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
